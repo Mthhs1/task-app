@@ -11,7 +11,7 @@ import {
   deletePersonalTask,
   reorderOrgTask,
   reorderPersonalTask,
-} from "../controllers/tasks.controller.js";
+} from "../controllers/tasks/index.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { requireOrgMember } from "../middlewares/org.middleware.js";
 import { createTaskSchema, updateTaskSchema, taskListQuerySchema, taskReorderSchema } from "@meu-projeto/types";

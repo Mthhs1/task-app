@@ -5,6 +5,9 @@ import { user, member, invitation } from "../db/schema/index.js";
 import { auth } from "../auth/auth.js";
 import { fromNodeHeaders } from "better-auth/node";
 import { getSession } from "../auth/session.js";
+import { getMyGroups, createGroup } from "../controllers/groups/index.js";
+import { createGroupSchema } from "@meu-projeto/types";
+import * as z from "zod";
 
 export async function organizationRoutes(app: FastifyInstance) {
   app.post(
@@ -65,6 +68,43 @@ export async function organizationRoutes(app: FastifyInstance) {
       } catch (error) {
         return reply.status(500).send({ message: "Falha ao criar convite" });
       }
+    }
+  );
+
+  app.get(
+    "/api/groups/my",
+    {
+      preHandler: [async (request, reply) => {
+        const session = await getSession(request.headers);
+        if (!session?.user) {
+          return reply.status(401).send({ message: "Não autorizado" });
+        }
+        (request as any).user = session.user;
+      }],
+    },
+    async (request, reply) => {
+      return getMyGroups(request, reply);
+    }
+  );
+
+  app.post(
+    "/api/groups",
+    {
+      preHandler: [async (request, reply) => {
+        const session = await getSession(request.headers);
+        if (!session?.user) {
+          return reply.status(401).send({ message: "Não autorizado" });
+        }
+        (request as any).user = session.user;
+      }],
+    },
+    async (request, reply) => {
+      const parsed = createGroupSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ message: "Validation error", errors: z.flattenError(parsed.error) });
+      }
+      (request as any).body = parsed.data;
+      return createGroup(request, reply);
     }
   );
 }

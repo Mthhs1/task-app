@@ -1,5 +1,5 @@
 import { type FastifyInstance, type FastifyRequest, type FastifyReply } from "fastify";
-import { authDispatcher, getSession } from "../controllers/auth.controller.js";
+import { authDispatcher, getSession } from "../controllers/auth/index.js";
 import { auth } from "../auth/auth.js";
 import { fromNodeHeaders } from "better-auth/node";
 
