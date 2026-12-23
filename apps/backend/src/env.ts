@@ -8,6 +8,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string(),
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
   PORT: z.string().transform(Number).default(3001),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
 export const env = envSchema.parse(process.env);

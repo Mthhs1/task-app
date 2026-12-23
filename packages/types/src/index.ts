@@ -37,6 +37,7 @@ export const taskSchema = z.object({
   priority: prioritySchema.default('medium'),
   dueDate: z.coerce.date().nullable().default(null),
   timeEstimateMinutes: z.number().int().nullable().default(null),
+  completedAt: z.coerce.date().nullable().default(null),
   assigneeId: z.string().nullable().default(null),
   milestoneId: z.string().nullable().default(null),
   parentId: z.string().nullable().default(null),
@@ -47,8 +48,13 @@ export const taskSchema = z.object({
 
 export type ITask = z.infer<typeof taskSchema>;
 
+export interface ITaskWithSubtasks extends ITask {
+  subtasks?: ITask[];
+}
+
 export const createTaskSchema = taskSchema.omit({
   id: true,
+  completedAt: true,
   createdAt: true,
   updatedAt: true,
 });
@@ -274,11 +280,25 @@ export type SignInInput = z.infer<typeof signInSchema>;
 
 export const signUpSchema = z.object({
   name: z.string().min(2, 'O nome precisa ter pelo menos 2 letras'),
+  username: z.string().min(3, 'O nome de usuário precisa ter pelo menos 3 caracteres').max(20, 'O nome de usuário pode ter no máximo 20 caracteres').regex(/^[a-z0-9_-]+$/, 'O nome de usuário pode conter apenas letras minúsculas, números, _ e -'),
   email: z.email('E-mail inválido'),
   password: z.string().min(6, 'A senha precisa ter pelo menos 6 caracteres'),
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
+
+export const inviteByUsernameSchema = z.object({
+  username: z.string().min(1, 'O nome de usuário é obrigatório'),
+  role: z.string().default('member'),
+});
+
+export type InviteByUsernameInput = z.infer<typeof inviteByUsernameSchema>;
+
+export const updateUsernameSchema = z.object({
+  username: z.string().min(3, 'O nome de usuário precisa ter pelo menos 3 caracteres').max(20, 'O nome de usuário pode ter no máximo 20 caracteres').regex(/^[a-z0-9_-]+$/, 'O nome de usuário pode conter apenas letras minúsculas, números, _ e -'),
+});
+
+export type UpdateUsernameInput = z.infer<typeof updateUsernameSchema>;
 
 // ============================================================================
 // Query / filter helpers
@@ -301,3 +321,48 @@ export const taskReorderSchema = z.object({
 });
 
 export type TaskReorderInput = z.infer<typeof taskReorderSchema>;
+
+// ============================================================================
+// Group / Organization schemas
+// ============================================================================
+
+export const groupSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1, 'O nome do grupo é obrigatório'),
+  slug: z.string().nullable().default(null),
+  logo: z.string().nullable().default(null),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+});
+
+export type IGroup = z.infer<typeof groupSchema>;
+
+export const createGroupSchema = z.object({
+  name: z.string().min(3, 'O nome precisa ter pelo menos 3 caracteres'),
+});
+
+export type CreateGroupInput = z.infer<typeof createGroupSchema>;
+
+export const myGroupSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string().nullable(),
+  logo: z.string().nullable(),
+  role: z.string(),
+  taskCount: z.number().int().default(0),
+});
+
+export type IMyGroup = z.infer<typeof myGroupSchema>;
+
+export const pendingInvitationSchema = z.object({
+  id: z.string(),
+  organizationId: z.string(),
+  organizationName: z.string(),
+  role: z.string(),
+  inviterName: z.string(),
+  inviterUsername: z.string().nullable(),
+  expiresAt: z.coerce.date(),
+  createdAt: z.coerce.date(),
+});
+
+export type IPendingInvitation = z.infer<typeof pendingInvitationSchema>;
