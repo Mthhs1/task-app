@@ -1,5 +1,6 @@
 "use client"
 
+import { EmptyState } from "@/components/shared/empty-state"
 import { TaskCard } from "./task-card"
 import type { ITask } from "@meu-projeto/types"
 
@@ -7,14 +8,24 @@ type TaskListProps = {
   tasks: ITask[]
   viewMode: "list" | "grid"
   onTaskClick?: (task: ITask) => void
+  emptyTitle?: string
+  emptyDescription?: string
 }
 
-export function TaskList({ tasks, viewMode, onTaskClick }: TaskListProps) {
+export function TaskList({
+  tasks,
+  viewMode,
+  onTaskClick,
+  emptyTitle = "Nenhuma tarefa encontrada.",
+  emptyDescription,
+}: TaskListProps) {
   if (tasks.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-muted-foreground">Nenhuma tarefa encontrada.</p>
-      </div>
+      <EmptyState
+        title={emptyTitle}
+        description={emptyDescription}
+        className="py-12"
+      />
     )
   }
 

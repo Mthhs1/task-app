@@ -1,5 +1,4 @@
 import { cookies } from "next/headers"
-import { PageHeader } from "@/components/page-header"
 import { DashboardContent } from "./dashboard-content"
 import { taskApi } from "@/lib/api"
 import type { ITask } from "@meu-projeto/types"
@@ -31,10 +30,5 @@ async function getTasks(): Promise<ITask[]> {
 export default async function DashboardPage() {
   const tasks = await getTasks()
 
-  return (
-    <>
-      <PageHeader title="Dashboard" />
-      <DashboardContent initialTasks={tasks} />
-    </>
-  )
+  return <DashboardContent initialTasks={tasks} />
 }

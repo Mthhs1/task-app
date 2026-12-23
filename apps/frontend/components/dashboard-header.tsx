@@ -1,54 +1,50 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { Menu } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Sidebar } from "@/components/dashboard-sidebar"
+import { NotificationBadge } from "@/components/notification-badge"
+import { UserMenu } from "@/components/user-menu"
 
-const fakeLinks = [
-    { href: "/dashboard", label: "Overview" },
-    { href: "/dashboard/tasks", label: "Tasks" },
-    { href: "/dashboard/calendar", label: "Calendar" },
-    { href: "/dashboard/settings", label: "Settings" },
-]
+function getHeaderTitle(pathname: string): string {
+  if (pathname === "/dashboard") return "Overview"
+  if (pathname === "/dashboard/groups") return "Grupos"
+  if (pathname === "/dashboard/tasks") return "Tarefas"
+  if (pathname.startsWith("/dashboard/tasks/")) return "Detalhes da Tarefa"
+  return "Dashboard"
+}
 
 export function DashboardHeader() {
-    const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false)
+  const pathname = usePathname()
+  const title = getHeaderTitle(pathname)
 
-    return (
-        <header className="flex h-16 items-center justify-between border-b border-border bg-background px-6">
-            <Sheet open={open} onOpenChange={setOpen}>
-                <SheetTrigger
-                    render={
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="md:hidden"
-                        />
-                    }
-                >
-                    <Menu className="size-5" />
-                </SheetTrigger>
-                <SheetContent side="left" className="w-64 p-0">
-                    <Sidebar />
-                </SheetContent>
-            </Sheet>
-
-      <h2 className="text-lg font-semibold">Dashboard</h2>
-
-      <nav className="ml-auto flex items-center gap-6">
-        {fakeLinks.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+  return (
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-background px-6">
+      <div className="flex items-center gap-3">
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger
+            render={
+              <Button variant="ghost" size="icon" className="md:hidden" />
+            }
           >
-            {link.label}
-          </Link>
-        ))}
-      </nav>
-        </header>
-    )
+            <Menu className="size-5" />
+          </SheetTrigger>
+          <SheetContent side="left" className="w-64 p-0">
+            <Sidebar />
+          </SheetContent>
+        </Sheet>
+
+        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+      </div>
+
+      <div className="ml-auto flex items-center gap-3">
+        <NotificationBadge />
+        <UserMenu />
+      </div>
+    </header>
+  )
 }

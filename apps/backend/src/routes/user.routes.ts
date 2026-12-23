@@ -17,6 +17,8 @@ export async function userRoutes(app: FastifyInstance) {
       }],
     },
     async (request, reply) => {
+      console.log("oi");
+      
       const { username } = request.body as { username: string };
       const currentUser = (request as any).user;
 

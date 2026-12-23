@@ -2,8 +2,9 @@ import { Clock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { PRIORITY_CONFIG, PRIORITY_ORDER } from "@/lib/constants"
-import type { ITask, Priority } from "@meu-projeto/types"
+import { PRIORITY_CONFIG, PRIORITY_ORDER, STATUS_CONFIG } from "@/lib/constants"
+import { formatDuration } from "@/lib/format"
+import type { ITask, Priority, TaskStatus } from "@meu-projeto/types"
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
   const config = PRIORITY_CONFIG[priority]
@@ -17,17 +18,31 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
   )
 }
 
+export function StatusBadge({
+  status,
+  variant = "secondary",
+}: {
+  status: TaskStatus
+  variant?: "secondary" | "outline"
+}) {
+  const config = STATUS_CONFIG[status]
+  return (
+    <Badge
+      variant={variant}
+      className={cn("border-transparent text-xs", config.color)}
+    >
+      {config.label}
+    </Badge>
+  )
+}
+
 export function TimeEstimateDisplay({ minutes }: { minutes: number | null }) {
   if (!minutes) return null
-
-  const hours = Math.floor(minutes / 60)
-  const mins = minutes % 60
-  const label = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`
 
   return (
     <span className="flex items-center gap-1 text-xs text-muted-foreground">
       <Clock className="size-3" />
-      {label}
+      {formatDuration(minutes)}
     </span>
   )
 }

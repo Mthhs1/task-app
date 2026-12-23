@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
 import { createStore, useStore } from "zustand"
 
 interface User {
@@ -64,6 +64,10 @@ const AuthStoreContext = createContext<AuthStore | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [store] = useState(() => createAuthStore())
+
+  useEffect(() => {
+    void store.getState().fetchSession()
+  }, [store])
 
   return (
     <AuthStoreContext.Provider value={store}>

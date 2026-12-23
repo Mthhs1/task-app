@@ -23,6 +23,7 @@ import {
     FieldGroup,
     FieldLabel,
 } from "@/components/ui/field"
+import { userApi } from "@/lib/api"
 
 type FormData = z.infer<typeof updateUsernameSchema>
 
@@ -43,29 +44,20 @@ export default function SetupUsernamePage() {
     async function onSubmit(data: FormData) {
         setIsSubmitting(true)
 
-        try {
-            const res = await fetch("/api/user/username", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username: data.username }),
-            })
+        const result = await userApi.updateUsername({ username: data.username })
 
-            if (!res.ok) {
-                const json = await res.json()
-                const message = json.message || "Falha ao atualizar nome de usuário"
-                toast.error(message)
-                setError("username", { message })
-                return
-            }
-
-            toast.success("Nome de usuário atualizado!")
-            router.push("/dashboard")
-            router.refresh()
-        } catch {
-            toast.error("Erro ao atualizar nome de usuário")
-        } finally {
+        if (result.error) {
+            const message = result.error.message.replace(/^API Error: \d+ — /, "")
+            toast.error(message)
+            setError("username", { message })
             setIsSubmitting(false)
+            return
         }
+
+        toast.success("Nome de usuário atualizado!")
+        router.push("/dashboard")
+        router.refresh()
+        setIsSubmitting(false)
     }
 
     return (

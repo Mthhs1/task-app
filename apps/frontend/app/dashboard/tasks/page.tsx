@@ -1,10 +1,9 @@
 import { cookies } from "next/headers"
-import { PageHeader } from "@/components/page-header"
 import { TasksContent } from "./tasks-content"
 import { taskApi } from "@/lib/api"
-import type { ITask } from "@meu-projeto/types"
+import type { ITaskWithSubtasks } from "@meu-projeto/types"
 
-async function getTasks(): Promise<ITask[]> {
+async function getTasks(): Promise<ITaskWithSubtasks[]> {
   const cookieStore = await cookies()
   const isProd = process.env.NODE_ENV === "production"
   const sessionCookie = cookieStore.get(
@@ -31,10 +30,5 @@ async function getTasks(): Promise<ITask[]> {
 export default async function TasksPage() {
   const tasks = await getTasks()
 
-  return (
-    <>
-      <PageHeader title="Tarefas" />
-      <TasksContent initialTasks={tasks} />
-    </>
-  )
+  return <TasksContent initialTasks={tasks} />
 }

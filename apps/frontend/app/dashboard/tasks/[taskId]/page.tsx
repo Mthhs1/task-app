@@ -1,12 +1,11 @@
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
-import { PageHeader } from "@/components/page-header"
 import { TaskDetailContent } from "./task-detail-content"
 import { taskApi } from "@/lib/api"
-import type { ITask } from "@meu-projeto/types"
+import type { ITaskWithSubtasks } from "@meu-projeto/types"
 import Link from "next/link"
 
-async function getTask(taskId: string): Promise<ITask | null> {
+async function getTask(taskId: string): Promise<ITaskWithSubtasks | null> {
     const cookieStore = await cookies()
     const isProd = process.env.NODE_ENV === "production"
     const sessionCookie = cookieStore.get(
@@ -42,7 +41,7 @@ export default async function TaskDetailPage({
 }) {
     const { taskId } = await params
 
-    let task: ITask | null
+    let task: ITaskWithSubtasks | null
     try {
         task = await getTask(taskId)
     } catch (err) {
@@ -54,25 +53,17 @@ export default async function TaskDetailPage({
 
     if (!task) {
         return (
-            <>
-                <PageHeader title="Detalhes da Tarefa" />
-                <div className="flex flex-col items-center justify-center gap-4 p-6">
-                    <p className="text-lg font-medium">Tarefa não encontrada</p>
-                    <Link
-                        href="/dashboard/tasks"
-                        className="text-sm text-muted-foreground underline"
-                    >
-                        Voltar para a lista de tarefas
-                    </Link>
-                </div>
-            </>
+            <div className="flex flex-col items-center justify-center gap-4 p-6">
+                <p className="text-lg font-medium">Tarefa não encontrada</p>
+                <Link
+                    href="/dashboard/tasks"
+                    className="text-sm text-muted-foreground underline"
+                >
+                    Voltar para a lista de tarefas
+                </Link>
+            </div>
         )
     }
 
-    return (
-        <>
-            <PageHeader title="Detalhes da Tarefa" />
-            <TaskDetailContent task={task} />
-        </>
-    )
+    return <TaskDetailContent task={task} />
 }

@@ -10,6 +10,7 @@ export function mapDbTaskToSchema(row: typeof tasks.$inferSelect): ITask {
     priority: row.priority as ITask["priority"],
     dueDate: row.dueDate,
     timeEstimateMinutes: row.timeEstimateMinutes,
+    completedAt: row.completedAt,
     assigneeId: row.assigneeId,
     milestoneId: row.milestoneId,
     parentId: row.parentId,

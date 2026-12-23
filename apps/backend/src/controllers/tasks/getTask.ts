@@ -6,8 +6,9 @@ export async function getTask(
   reply: FastifyReply,
 ) {
   const { taskId } = request.params as { taskId: string };
+  const userId = (request as any).user.id as string;
 
-  const task = await getTaskById(taskId);
+  const task = await getTaskById(taskId, userId);
   if (!task) {
     return reply.code(404).send({ message: "Task not found" });
   }

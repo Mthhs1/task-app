@@ -13,7 +13,7 @@
 
 import { createContext, useContext, useState } from "react"
 import { createStore, useStore } from "zustand"
-import type { ITask, TaskStatus, Priority, WsMessage } from "@meu-projeto/types"
+import type { ITask, ITaskWithSubtasks, TaskStatus, Priority, WsMessage } from "@meu-projeto/types"
 import { taskApi } from "@/lib/api"
 import { wsClient } from "@/lib/ws"
 
@@ -44,7 +44,7 @@ interface TasksState {
   // tasks: the current list of tasks. Empty array = loaded but no tasks,
   // not "loading". Contains real tasks from the server plus temporary
   // optimistic ones (with id: "temp-<timestamp>") during mutations.
-  tasks: ITask[];
+  tasks: ITaskWithSubtasks[];
 
   // filters: currently active filter values. Setting these triggers a
   // refetch (see setFilters action).
@@ -80,7 +80,7 @@ interface TasksState {
 
   // initializeTasks: hydrates the store with server-fetched tasks.
   // Called once on client mount when tasks were already fetched server-side.
-  initializeTasks: (tasks: ITask[]) => void;
+  initializeTasks: (tasks: ITaskWithSubtasks[]) => void;
 
   // fetchTasks: fetches tasks from the server using the current groupId
   // and filters. Sets loading/error state appropriately.
@@ -91,18 +91,22 @@ interface TasksState {
   // success, the temp task is replaced with the real server-returned
   // task. On error, the temp task is removed and error is set.
   // Returns Promise<void> so callers can await error state updates.
-  addTask: (data: Omit<ITask, "id" | "createdAt" | "updatedAt">) => Promise<void>;
+  addTask: (data: Omit<ITask, "id" | "completedAt" | "createdAt" | "updatedAt">) => Promise<void>;
 
   // updateTask: updates a task using optimistic update.
   // The store is mutated immediately, then the API is called. On
   // success, the task is replaced with the server-confirmed version.
   // On error, the error state is set (optimistic change persists).
-  updateTask: (id: string, data: Partial<ITask>) => Promise<void>;
+  updateTask: (
+    id: string,
+    data: Partial<ITask>,
+    orgIdOverride?: string | null,
+  ) => Promise<ITaskWithSubtasks | null>;
 
   // removeTask: deletes a task using optimistic update.
   // The task is removed immediately from the store, then the API is
   // called. On error, the error state is set (task stays removed).
-  removeTask: (id: string) => Promise<void>;
+  removeTask: (id: string, orgIdOverride?: string | null) => Promise<void>;
 
   // reconcileWs: processes an incoming WebSocket event (task:created,
   // task:updated, task:deleted). Updates the store to reflect the server's
@@ -159,7 +163,7 @@ function createTasksStore() {
     },
 
     initializeTasks: (tasks) => {
-      set({ tasks, syncing: false, loading: false, error: null });
+      set({ tasks, activeGroupId: null, syncing: false, loading: false, error: null });
     },
 
     // --------------------------------------------------------------------------
@@ -167,23 +171,32 @@ function createTasksStore() {
     // --------------------------------------------------------------------------
     addTask: async (data) => {
       const { activeGroupId } = get();
+      const targetGroupId = data.orgId ?? activeGroupId;
+      const shouldUpdateCurrentList = targetGroupId === activeGroupId;
 
       const optimisticTask: ITask = {
         ...data,
         id: `temp-${Date.now()}`,
+        completedAt: data.status === "done" ? new Date() : null,
         createdAt: new Date(),
         updatedAt: new Date(),
       } as ITask;
 
-      set((state) => ({ tasks: [optimisticTask, ...(state.tasks || [])], loading: true }));
+      if (shouldUpdateCurrentList) {
+        set((state) => ({ tasks: [optimisticTask, ...(state.tasks || [])], loading: true }));
+      } else {
+        set({ loading: true });
+      }
 
-      const result = activeGroupId
-        ? await taskApi.createOrg(activeGroupId, data)
+      const result = targetGroupId
+        ? await taskApi.createOrg(targetGroupId, data)
         : await taskApi.createPersonal(data);
 
       if (result.error) {
         set((state) => ({
-          tasks: (state.tasks || []).filter((t) => t.id !== optimisticTask.id),
+          tasks: shouldUpdateCurrentList
+            ? (state.tasks || []).filter((t) => t.id !== optimisticTask.id)
+            : state.tasks,
           error: result.error.message,
           loading: false,
         }));
@@ -191,7 +204,9 @@ function createTasksStore() {
       }
 
       set((state) => ({
-        tasks: (state.tasks || []).map((t) => (t.id === optimisticTask.id ? result.data : t)),
+        tasks: shouldUpdateCurrentList
+          ? (state.tasks || []).map((t) => (t.id === optimisticTask.id ? result.data : t))
+          : state.tasks,
         loading: false,
       }));
     },
@@ -199,40 +214,68 @@ function createTasksStore() {
     // --------------------------------------------------------------------------
     // updateTask — Updates a task with optimistic update
     // --------------------------------------------------------------------------
-    updateTask: async (id, data) => {
+    updateTask: async (id, data, orgIdOverride) => {
       const { activeGroupId } = get();
+      const existingTask = (get().tasks || []).find((t) => t.id === id);
+      const targetGroupId =
+        orgIdOverride !== undefined
+          ? orgIdOverride
+          : (data.orgId ?? existingTask?.orgId ?? activeGroupId);
 
       const previousTasks = [...(get().tasks || [])];
 
       set((state) => ({
         tasks: (state.tasks || []).map((t) =>
-          t.id === id ? { ...t, ...data, updatedAt: new Date() } : t,
+          t.id === id
+            ? {
+                ...t,
+                ...data,
+                completedAt:
+                  data.status === undefined
+                    ? t.completedAt
+                    : data.status === "done"
+                      ? (t.completedAt ?? new Date())
+                      : null,
+                updatedAt: new Date(),
+              }
+            : t,
         ),
         loading: true,
       }));
 
       const body = { ...data, id };
 
-      const result = activeGroupId
-        ? await taskApi.updateOrg(activeGroupId, id, body)
+      const result = targetGroupId
+        ? await taskApi.updateOrg(targetGroupId, id, body)
         : await taskApi.updatePersonal(id, body);
 
       if (result.error) {
         set({ tasks: previousTasks, error: result.error.message, loading: false });
-        return;
+        return null;
       }
 
+      const mergedTask: ITaskWithSubtasks = existingTask
+        ? { ...existingTask, ...result.data }
+        : result.data;
+
       set((state) => ({
-        tasks: (state.tasks || []).map((t) => (t.id === id ? result.data : t)),
+        tasks: (state.tasks || []).map((t) => (t.id === id ? { ...t, ...result.data } : t)),
         loading: false,
       }));
+
+      return mergedTask;
     },
 
     // --------------------------------------------------------------------------
     // removeTask — Deletes a task with optimistic update
     // --------------------------------------------------------------------------
-    removeTask: async (id) => {
+    removeTask: async (id, orgIdOverride) => {
       const { activeGroupId } = get();
+      const existingTask = (get().tasks || []).find((t) => t.id === id);
+      const targetGroupId =
+        orgIdOverride !== undefined
+          ? orgIdOverride
+          : (existingTask?.orgId ?? activeGroupId);
 
       const previousTasks = [...(get().tasks || [])];
 
@@ -241,8 +284,8 @@ function createTasksStore() {
         loading: true,
       }));
 
-      const result = activeGroupId
-        ? await taskApi.deleteOrg(activeGroupId, id)
+      const result = targetGroupId
+        ? await taskApi.deleteOrg(targetGroupId, id)
         : await taskApi.deletePersonal(id);
 
       if (result.error) {

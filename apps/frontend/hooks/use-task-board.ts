@@ -1,12 +1,16 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { PRIORITY_ORDER } from "@/lib/constants"
+import type { ITask, ITaskWithSubtasks } from "@meu-projeto/types"
+import {
+  applyTaskFilters,
+  INITIAL_TASK_FILTERS,
+  type TaskFilterState,
+} from "@/lib/task-filters"
 import { useTasksStore } from "@/store/tasks-store"
-import type { ITask } from "@meu-projeto/types"
 
-export function useTaskBoard(initialTasks?: ITask[]) {
-  const [activeTab, setActiveTab] = useState<string>("all")
+export function useTaskBoard(initialTasks?: ITaskWithSubtasks[]) {
+  const [filters, setFilters] = useState<TaskFilterState>(INITIAL_TASK_FILTERS)
   const [viewMode, setViewMode] = useState<"list" | "grid">("list")
   const [selectedTask, setSelectedTask] = useState<ITask | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -28,27 +32,16 @@ export function useTaskBoard(initialTasks?: ITask[]) {
   }, [initialTasks, initializeTasks])
 
   const safeTasks = Array.isArray(tasks) ? tasks : []
-  const filteredTasks =
-    activeTab === "all"
-      ? safeTasks
-      : safeTasks.filter((task) => task.priority === activeTab)
-
-  const sortedTasks = [...filteredTasks].sort(
-    (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]
-  )
+  const sortedTasks = applyTaskFilters(safeTasks, filters)
 
   function handleTaskClick(task: ITask) {
     setSelectedTask(task)
     setDialogOpen(true)
   }
 
-  function handleTabChange(tab: string) {
-    setActiveTab(tab)
-  }
-
   return {
-    activeTab,
-    setActiveTab: handleTabChange,
+    filters,
+    setFilters,
     viewMode,
     setViewMode,
     selectedTask,

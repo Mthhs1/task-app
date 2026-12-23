@@ -32,6 +32,9 @@ export async function listTasks(
     where: and(...conditions),
     orderBy: [asc(tasks.position), desc(tasks.createdAt)],
     with: {
+      subtasks: {
+        orderBy: [asc(tasks.position), desc(tasks.createdAt)],
+      },
       taskTags: {
         with: {
           tag: true,
@@ -55,7 +58,13 @@ export async function listTasks(
 
     result.push({
       ...mapDbTaskToSchema(t),
-      subtasks: [],
+      subtasks: t.subtasks.map((sub) => ({
+        ...mapDbTaskToSchema(sub),
+        subtasks: [],
+        tags: [],
+        commentsCount: 0,
+        timeEntriesCount: 0,
+      })),
       tags: t.taskTags.map((tt) => ({
         id: tt.tag.id,
         name: tt.tag.name,

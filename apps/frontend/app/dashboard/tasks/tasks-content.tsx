@@ -1,30 +1,21 @@
 "use client"
 
-import { List, Grid, Plus } from "lucide-react"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
+import type { ITaskWithSubtasks } from "@meu-projeto/types"
 import { Skeleton } from "@/components/ui/skeleton"
-import { TaskList } from "@/components/tasks/task-list"
-import { TaskDialog } from "@/components/tasks/task-dialog"
+import { TaskBoardToolbar } from "@/components/tasks/task-board-toolbar"
 import { TaskCreateDialog } from "@/components/tasks/task-create-dialog"
+import { TaskExpandableList } from "@/components/tasks/task-expandable-list"
 import { useTaskBoard } from "@/hooks/use-task-board"
-import type { ITask } from "@meu-projeto/types"
 
 interface TasksContentProps {
-  initialTasks: ITask[]
+  initialTasks: ITaskWithSubtasks[]
 }
 
 export function TasksContent({ initialTasks }: TasksContentProps) {
   const {
-    activeTab,
-    setActiveTab,
-    viewMode,
-    setViewMode,
-    selectedTask,
-    dialogOpen,
-    setDialogOpen,
+    filters,
+    setFilters,
     sortedTasks,
-    handleTaskClick,
     createDialogOpen,
     setCreateDialogOpen,
     syncing,
@@ -33,78 +24,25 @@ export function TasksContent({ initialTasks }: TasksContentProps) {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <div className="flex items-center justify-between gap-4">
-        <p className="shrink-0 text-muted-foreground">Gerencie suas tarefas pessoais e da equipe</p>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
-            <TabsTrigger value="all">Todas</TabsTrigger>
-            <TabsTrigger value="urgent">Urgente</TabsTrigger>
-            <TabsTrigger value="high">Alta</TabsTrigger>
-            <TabsTrigger value="medium">Média</TabsTrigger>
-            <TabsTrigger value="low">Baixa</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        <div className="flex items-center gap-1 rounded-lg border p-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-md"
-            onClick={() => setCreateDialogOpen(true)}
-            aria-label="Nova tarefa"
-          >
-            <Plus className="size-4" />
-          </Button>
-          <button
-            type="button"
-            onClick={() => setViewMode("list")}
-            className={`rounded-md p-2 transition-colors ${
-              viewMode === "list"
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-            aria-label="Lista"
-          >
-            <List className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("grid")}
-            className={`rounded-md p-2 transition-colors ${
-              viewMode === "grid"
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-            aria-label="Grade"
-          >
-            <Grid className="size-4" />
-          </button>
-        </div>
-      </div>
+      <TaskBoardToolbar
+        subtitle="Expanda uma tarefa para ver descrição, subtarefas e alterar o status"
+        filters={filters}
+        onFiltersChange={setFilters}
+        onCreateClick={() => setCreateDialogOpen(true)}
+      />
 
       {syncing ? (
-        <div className="flex flex-col items-center justify-center py-12 gap-3">
+        <div className="flex flex-col items-center justify-center gap-3 py-12">
           <Skeleton className="h-4 w-48" />
           <p className="text-sm text-muted-foreground">Sincronizando tarefas...</p>
         </div>
       ) : loading ? (
-        <p className="text-center text-sm text-muted-foreground py-8">
+        <p className="py-8 text-center text-sm text-muted-foreground">
           Carregando tarefas...
         </p>
       ) : (
-        <TaskList
-          tasks={sortedTasks}
-          viewMode={viewMode}
-          onTaskClick={handleTaskClick}
-        />
+        <TaskExpandableList tasks={sortedTasks} />
       )}
-
-      <TaskDialog
-        task={selectedTask}
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-      />
 
       <TaskCreateDialog
         open={createDialogOpen}

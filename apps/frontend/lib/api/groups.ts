@@ -1,16 +1,36 @@
-import type { IMyGroup, CreateGroupInput } from "@meu-projeto/types";
+import type {
+  CreateGroupInput,
+  IMyGroup,
+  InviteByUsernameInput,
+  IPendingInvitation,
+} from "@meu-projeto/types";
 import { apiGet, apiPost } from "./client";
 
-// ============================================================================
-// groupApi — Group endpoints
-// ============================================================================
-
 export const groupApi = {
-  // List all groups the current user belongs to
   getMyGroups: () =>
     apiGet<{ groups: IMyGroup[] }>("/api/groups/my"),
 
-  // Create a new group
   createGroup: (body: CreateGroupInput) =>
     apiPost<{ group: IMyGroup }, CreateGroupInput>("/api/groups", body),
+
+  inviteByUsername: (groupId: string, body: InviteByUsernameInput) =>
+    apiPost<{ message: string; invitation: unknown }, InviteByUsernameInput>(
+      `/api/groups/${groupId}/invite-by-username`,
+      body,
+    ),
+
+  getMyInvitations: () =>
+    apiGet<{ invitations: IPendingInvitation[] }>("/api/groups/invitations"),
+
+  acceptInvitation: (invitationId: string) =>
+    apiPost<
+      { message: string; organizationId: string },
+      Record<string, never>
+    >(`/api/groups/invitations/${invitationId}/accept`, {}),
+
+  rejectInvitation: (invitationId: string) =>
+    apiPost<{ message: string }, Record<string, never>>(
+      `/api/groups/invitations/${invitationId}/reject`,
+      {},
+    ),
 };

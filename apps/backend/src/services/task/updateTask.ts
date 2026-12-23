@@ -40,7 +40,7 @@ export async function updateTask(
 
   if (validated.status === "done" && !existing.completedAt) {
     updateData.completedAt = new Date();
-  } else if (validated.status !== "done") {
+  } else if (validated.status !== undefined && validated.status !== "done") {
     updateData.completedAt = null;
   }
 

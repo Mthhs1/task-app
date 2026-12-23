@@ -38,6 +38,7 @@ describe("mapDbTaskToSchema", () => {
       priority: "high",
       dueDate,
       timeEstimateMinutes: 90,
+      completedAt: null,
       assigneeId: "user-2",
       milestoneId: "milestone-1",
       parentId: "parent-1",
@@ -79,5 +80,6 @@ describe("mapDbTaskToSchema", () => {
     expect(result.milestoneId).toBeNull();
     expect(result.parentId).toBeNull();
     expect(result.timeEstimateMinutes).toBeNull();
+    expect(result.completedAt).toBeNull();
   });
 });
